@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FarmaMeta Pro | Gestão de Vendas & Projeções</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #090d16;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.78);
+      --bg-glass: rgba(15, 23, 42, 0.85);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-primary: #10b981;
+      --accent-primary-glow: rgba(16, 185, 129, 0.25);
+      --accent-secondary: #3b82f6;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --accent-purple: #8b5cf6;
+      --shadow-card: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+      --nav-height: 74px;
+      --header-height: 68px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-glass: rgba(255, 255, 255, 0.9);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-color: rgba(15, 23, 42, 0.08);
+      --accent-primary: #059669;
+      --accent-primary-glow: rgba(5, 150, 105, 0.18);
+      --accent-secondary: #2563eb;
+      --accent-warning: #d97706;
+      --accent-danger: #dc2626;
+      --accent-purple: #7c3aed;
+      --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-top: var(--header-height);
+      padding-bottom: calc(var(--nav-height) + 28px);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.18;
+      animation: floatOrb 14s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 320px; height: 320px; background: var(--accent-primary); top: -80px; left: -60px; }
+    .orb-2 { width: 360px; height: 360px; background: var(--accent-secondary); bottom: 10%; right: -100px; animation-delay: -5s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, 40px) scale(1.12); }
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+    }
+
+    .brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-primary);
+      text-align: left;
+      transition: transform 0.2s ease;
+    }
+    .brand-btn:active { transform: scale(0.96); }
+
+    .logo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px var(--accent-primary-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-info h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .brand-info span {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .icon-btn:hover { border-color: var(--accent-primary); transform: translateY(-1px); }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-warning);
+    }
+    .sync-dot.online { background: var(--accent-primary); box-shadow: 0 0 8px var(--accent-primary); }
+    .sync-dot.error { background: var(--accent-danger); }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .view-section.active { display: block; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .section-header h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .section-header p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 700px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, var(--bg-secondary), var(--bg-card));
+      border: 1px solid var(--border-color);
+      border-radius: 26px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .hero-icons-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .floating-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+    .float-1 { animation: bounceFloat 3.2s infinite ease-in-out; }
+    .float-2 { animation: bounceFloat 3.2s infinite ease-in-out 0.6s; width: 76px; height: 76px; border-color: var(--accent-primary); }
+    .float-3 { animation: bounceFloat 3.2s infinite ease-in-out 1.2s; }
+
+    @keyframes bounceFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-9px) rotate(3deg); }
+    }
+
+    .hero-quote {
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.3;
+      max-width: 620px;
+      margin: 0 auto 10px;
+      background: linear-gradient(90deg, var(--text-primary), var(--accent-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      max-width: 500px;
+      margin: 0 auto 24px;
+    }
+
+    .period-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+    .period-inputs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .period-inputs label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .date-pill {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .date-pill:focus { border-color: var(--accent-primary); }
+
+    .period-stats-pill {
+      display: flex;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .stat-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent-primary);
+    }
+
+    .wave-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 24px;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+      margin-bottom: 20px;
+    }
+
+    .wave-svg-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 110px;
+      pointer-events: none;
+      opacity: 0.28;
+    }
+    .wave-path-1 { animation: waveMove 9s linear infinite; }
+    .wave-path-2 { animation: waveMove 14s linear infinite reverse; opacity: 0.6; }
+
+    @keyframes waveMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .wave-card-content { position: relative; z-index: 2; }
+    .wave-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wave-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; }
+    .wave-main-val { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; color: #ffffff; }
+    .wave-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .wave-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    @media (max-width: 680px) {
+      .wave-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .wm-item span { display: block; font-size: 0.72rem; color: #94a3b8; margin-bottom: 3px; }
+    .wm-item strong { font-size: 1.02rem; font-weight: 700; color: #fff; }
+    .wm-item small { display: block; font-size: 0.72rem; color: #34d399; margin-top: 2px; font-weight: 600; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-control:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-primary-glow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), #059669);
+      color: #ffffff;
+      box-shadow: 0 6px 18px var(--accent-primary-glow);
+    }
+    .btn-secondary {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--accent-danger);
+    }
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .colab-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+    .colab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .colab-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      object-fit: cover;
+      background: linear-gradient(135deg, var(--accent-secondary), var(--accent-purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .role-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--accent-secondary);
+      margin-top: 3px;
+    }
+    .role-tag.perf {
+      background: rgba(139, 92, 246, 0.16);
+      color: var(--accent-purple);
+    }
+
+    .colab-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-primary);
+      padding: 12px;
+      border-radius: var(--radius-sm);
+    }
+    .colab-kpi span { display: block; font-size: 0.7rem; color: var(--text-secondary); }
+    .colab-kpi strong { font-size: 0.92rem; font-weight: 800; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 680px;
+      height: var(--nav-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-color);
+      border-radius: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 6px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+      z-index: 100;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px 4px;
+      border-radius: 14px;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nav-item span {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .nav-item.active {
+      color: var(--accent-primary);
+      background: var(--accent-primary-glow);
+    }
+    .nav-item.active svg {
+      transform: translateY(-3px) scale(1.15);
+    }
+
+    .bonus-highlight {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.14));
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    body.colab-mode {
+      padding-bottom: 30px;
+    }
+    body.colab-mode .bottom-nav,
+    body.colab-mode #btnSettings {
+      display: none !important;
+    }
+
+    .celebration-card {
+      text-align: center;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(245, 158, 11, 0.2));
+      border: 2px solid var(--accent-primary);
+      border-radius: 24px;
+      padding: 28px 20px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      animation: pulseGlow 2s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 15px var(--accent-primary-glow); }
+      to { box-shadow: 0 0 35px rgba(16, 185, 129, 0.45); }
+    }
+    .celebration-avatar {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--accent-primary);
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 800;
+      background: var(--accent-primary);
+      color: #fff;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 22px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      top: 80px;
+      right: 16px;
+      max-width: 360px;
+      background: var(--bg-secondary);
+      border-left: 4px solid var(--accent-primary);
+      color: var(--text-primary);
+      padding: 12px 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 300;
+      transform: translateX(130%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.show { transform: translateX(0); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th { color: var(--text-secondary); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-bg">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <div id="toast" class="toast">Ação realizada com sucesso!</div>
+
+  <header>
+    <button class="brand-btn" onclick="goHome()" title="Voltar para a Página Inicial">
+      <div class="logo-box">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z"/>
+        </svg>
+      </div>
+      <div class="brand-info">
+        <h1>FarmaMeta <span style="color:var(--accent-primary)">Pro</span></h1>
+        <span>Gestão & Performance</span>
+      </div>
+    </button>
+
+    <div class="header-actions">
+      <div class="sync-badge" id="syncStatusBadge" title="Status de Sincronização">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">Local</span>
+      </div>
+      <button class="icon-btn" id="btnSettings" onclick="openFirebaseModal()" title="Configurar Nuvem (Firebase)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l-.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" title="Alternar Tema Claro/Escuro">
+        <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 0. HOME -->
+    <section id="view-home" class="view-section active">
+      <div class="hero-card">
+        <div class="hero-icons-stage">
+          <div class="floating-badge float-1">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+            </svg>
+          </div>
+          <div class="floating-badge float-2">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2">
+              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+              <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+            </svg>
+          </div>
+          <div class="floating-badge float-3">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+              <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
+          </div>
+        </div>
+
+        <h2 class="hero-quote" id="motivationalQuote">“Grandes resultados começam com metas claras e execução diária.”</h2>
+        <p class="hero-sub">Acompanhe o faturamento em tempo real, projete fechamentos com precisão e impulsione cada colaborador rumo ao topo.</p>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="switchView('projecao')">Ver Projeção & Faturamento</button>
+          <button class="btn btn-secondary" onclick="switchView('venda')">Lançar Venda Agora</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div style="color:var(--accent-primary); font-weight:800; font-size:0.8rem; margin-bottom:6px;">01. CONFIGURE</div>
+          <h3 style="font-size:1rem; margin-bottom:6px;">Metas & Equipe</h3>
+          <p style="font-size:0.82rem; color:var(--text-secondary);">Cadastre os colaboradores, folgas do mês e as metas de loja, perfumaria e lucro.</p>
+        </div>
+        <div class="card">
+          <div style="color:var(--accent-secondary); font-weight:800; font-size:0.8rem; margin-bottom:6px;">02. REGISTRE</div>
+          <h3 style="font-size:1rem; margin-bottom:6px;">Vendas Diárias</h3>
+          <p style="font-size:0.82rem; color:var(--text-secondary);">Lance os resultados individuais e o lucro. O sistema separa perfumaria e loja automaticamente.</p>
+        </div>
+        <div class="card">
+          <div style="color:var(--accent-warning); font-weight:800; font-size:0.8rem; margin-bottom:6px;">03. COMPARTILHE</div>
+          <h3 style="font-size:1rem; margin-bottom:6px;">Links Individuais</h3>
+          <p style="font-size:0.82rem; color:var(--text-secondary);">Envie o link exclusivo para cada colaborador acompanhar sua meta diária real.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. PROJEÇÃO -->
+    <section id="view-projecao" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Projeção & Faturamento</h2>
+          <p>Base de cálculo automática até ontem (Dia Atual - 1)</p>
+        </div>
+      </div>
+
+      <div class="period-bar">
+        <div class="period-inputs">
+          <label>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Início:
+            <input type="date" id="periodStart" class="date-pill" onchange="updatePeriod()">
+          </label>
+          <label>
+            Fim:
+            <input type="date" id="periodEnd" class="date-pill" onchange="updatePeriod()">
+          </label>
+        </div>
+        <div class="period-stats-pill" id="periodSummaryPills"></div>
+      </div>
+
+      <div class="wave-card">
+        <svg class="wave-svg-container" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path class="wave-path-1" fill="#10b981" d="M0,192L60,186.7C120,181,240,171,360,181.3C480,192,600,224,720,213.3C840,203,960,149,1080,138.7C1200,128,1320,160,1380,176L1440,192L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path>
+          <path class="wave-path-2" fill="#3b82f6" d="M0,224L80,213.3C160,203,320,181,480,192C640,203,800,245,960,245.3C1120,245,1280,203,1360,181.3L1440,160L1440,320L1360,320C1280,320,1120,320,960,320C800,320,640,320,480,320C320,320,160,320,80,320L0,320Z"></path>
+        </svg>
+
+        <div class="wave-card-content">
+          <div class="wave-header">
+            <div>
+              <div class="wave-title">Faturamento Projetado da Loja</div>
+              <div class="wave-main-val" id="cardProjLoja">R$ 0,00</div>
+              <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">
+                Realizado até agora: <strong style="color:#fff" id="cardRealizadoLoja">R$ 0,00</strong>
+              </div>
+            </div>
+            <div class="wave-badge" id="cardPctMeta">0,0% da Meta</div>
+          </div>
+
+          <div class="progress-track" style="background:rgba(255,255,255,0.12);">
+            <div class="progress-fill" id="cardProgressLoja" style="width: 0%;"></div>
+          </div>
+
+          <div class="wave-metrics-grid">
+            <div class="wm-item">
+              <span>Meta Loja</span>
+              <strong id="cardMetaLoja">R$ 0,00</strong>
+              <small id="cardProjMetaStatus">Atingimento: 0%</small>
+            </div>
+            <div class="wm-item">
+              <span>Super Meta</span>
+              <strong id="cardSuperMeta">R$ 0,00</strong>
+              <small id="cardProjSuperStatus">Atingimento: 0%</small>
+            </div>
+            <div class="wm-item">
+              <span>Projeção Perfumaria</span>
+              <strong id="cardProjPerf">R$ 0,00</strong>
+              <small id="cardPerfMetaStatus">Meta: R$ 0,00</small>
+            </div>
+            <div class="wm-item">
+              <span>Projeção Lucro</span>
+              <strong id="cardProjLucro">R$ 0,00</strong>
+              <small id="cardLucroMetaStatus">Meta: R$ 0,00</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:24px;">
+        <div>
+          <h3 style="font-size:1.15rem; font-weight:800;">Projeção por Colaborador</h3>
+          <p>Meta diária restante já descontando as folgas cadastradas</p>
+        </div>
+      </div>
+      <div id="projecaoColabList" class="grid-2"></div>
+    </section>
+
+    <!-- 2. COLABORADOR -->
+    <section id="view-colaborador" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Equipe & Colaboradores</h2>
+          <p>Cadastre os vendedores, folgas e gere o link individual de acompanhamento</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:1rem; margin-bottom:14px;">Novo / Editar Colaborador</h3>
+        <form id="colabForm" onsubmit="saveCollaborator(event)">
+          <input type="hidden" id="colabId" />
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nome Completo *</label>
+              <input type="text" id="colabNome" class="form-control" placeholder="Ex: Ana Paula Silva" required />
+            </div>
+            <div class="form-group">
+              <label>Cargo *</label>
+              <select id="colabCargo" class="form-control" required>
+                <option value="BALCONISTA">Balconista</option>
+                <option value="OPERADOR DE LOJA">Operador de Loja (Soma Perfumaria + Loja)</option>
+                <option value="PERFUMISTA">Perfumista (Soma Perfumaria + Loja)</option>
+                <option value="SUBGERENTE">Subgerente</option>
+                <option value="GERENTE">Gerente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Meta Individual (R$) *</label>
+              <input type="number" step="0.01" id="colabMeta" class="form-control" placeholder="0,00" required />
+            </div>
+            <div class="form-group">
+              <label>Qtde. Folgas no Mês *</label>
+              <input type="number" min="0" max="31" id="colabFolgas" class="form-control" value="4" required />
+            </div>
+            <div class="form-group">
+              <label>Foto (Opcional)</label>
+              <input type="file" id="colabFoto" accept="image/*" class="form-control" style="padding:9px;" />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">Salvar Colaborador</button>
+            <button type="button" class="btn btn-secondary" onclick="resetColabForm()">Limpar</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="colabCardsContainer" class="grid-2"></div>
+    </section>
+
+    <!-- 3. META MENSAL -->
+    <section id="view-meta" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Metas Mensais da Loja</h2>
+          <p>Defina os objetivos globais do período selecionado</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <form onsubmit="saveStoreGoals(event)">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Valor da Meta da Loja (R$)</label>
+              <input type="number" step="0.01" id="inputMetaLoja" class="form-control" placeholder="0,00" required />
+            </div>
+            <div class="form-group">
+              <label>Valor da Super Meta da Loja (R$)</label>
+              <input type="number" step="0.01" id="inputSuperMeta" class="form-control" placeholder="0,00" required />
+            </div>
+            <div class="form-group">
+              <label>Valor da Meta de Lucro (R$)</label>
+              <input type="number" step="0.01" id="inputMetaLucro" class="form-control" placeholder="0,00" required />
+            </div>
+            <div class="form-group">
+              <label>Valor da Meta de Perfumaria (R$)</label>
+              <input type="number" step="0.01" id="inputMetaPerfumaria" class="form-control" placeholder="0,00" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Atualizar Metas da Loja</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. VENDA -->
+    <section id="view-venda" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Lançamento de Vendas</h2>
+          <p>Registre vendas individuais, avulsas e o lucro realizado</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="font-size:1rem; margin-bottom:14px;">1. Venda por Colaborador</h3>
+          <form onsubmit="addCollaboratorSale(event)">
+            <div class="form-group">
+              <label>Selecione o Colaborador *</label>
+              <select id="saleColabSelect" class="form-control" required>
+                <option value="">-- Selecione na lista --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Valor Vendido (R$) *</label>
+              <input type="number" step="0.01" id="saleColabValor" class="form-control" placeholder="0,00" required />
+            </div>
+            <div class="form-group">
+              <label>Data do Lançamento</label>
+              <input type="date" id="saleColabData" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Lançar Venda Individual</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:1rem; margin-bottom:14px;">2. Fechamento Loja & Lucro</h3>
+          <form onsubmit="saveStoreFinancials(event)">
+            <div class="form-group">
+              <label>Vendas Avulsas / Sem Vendedor (R$)</label>
+              <input type="number" step="0.01" id="inputVendaAvulsa" class="form-control" placeholder="0,00" oninput="syncStoreSalesMirror()" />
+              <small style="color:var(--text-secondary); font-size:0.75rem;">Soma-se automaticamente às vendas dos colaboradores.</small>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Total Realizado (Meta Loja)</label>
+                <input type="text" id="mirrorMetaLoja" class="form-control" readonly style="background:rgba(16,185,129,0.08); color:var(--accent-primary);" />
+              </div>
+              <div class="form-group">
+                <label>Total Realizado (Super Meta)</label>
+                <input type="text" id="mirrorSuperMeta" class="form-control" readonly style="background:rgba(59,130,246,0.08); color:var(--accent-secondary);" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Lucro Realizado Acumulado (R$)</label>
+              <input type="number" step="0.01" id="inputLucroRealizado" class="form-control" placeholder="0,00" />
+            </div>
+
+            <button type="submit" class="btn btn-secondary btn-block">Atualizar Lucro e Venda Avulsa</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:1rem;">Histórico de Lançamentos</h3>
+          <button class="btn btn-danger btn-sm" onclick="clearAllSales()">Zerar Vendas</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Colaborador</th>
+                <th>Cargo</th>
+                <th>Valor</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="salesHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ANÁLISE -->
+    <section id="view-analise" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Análise Estratégica & Premiação</h2>
+          <p>Projeção de metas mensais e simulação de bônus sobre o lucro</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:700;">PROJEÇÃO META LOJA</span>
+          <h3 style="font-size:1.35rem; margin:6px 0;" id="analiseProjLoja">R$ 0,00</h3>
+          <span id="analisePctLoja" style="font-size:0.8rem; font-weight:700; color:var(--accent-primary);">0% da meta</span>
+          <div class="progress-track"><div class="progress-fill" id="barAnaliseLoja" style="width:0%"></div></div>
+        </div>
+
+        <div class="card">
+          <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:700;">PROJEÇÃO SUPER META</span>
+          <h3 style="font-size:1.35rem; margin:6px 0;" id="analiseProjSuper">R$ 0,00</h3>
+          <span id="analisePctSuper" style="font-size:0.8rem; font-weight:700; color:var(--accent-secondary);">0% da super meta</span>
+          <div class="progress-track"><div class="progress-fill" id="barAnaliseSuper" style="width:0%"></div></div>
+        </div>
+
+        <div class="card">
+          <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:700;">PROJEÇÃO META DE LUCRO</span>
+          <h3 style="font-size:1.35rem; margin:6px 0;" id="analiseProjLucro">R$ 0,00</h3>
+          <span id="analisePctLucro" style="font-size:0.8rem; font-weight:700; color:var(--accent-warning);">0% da meta lucro</span>
+          <div class="progress-track"><div class="progress-fill" id="barAnaliseLucro" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:1.05rem; margin-bottom:6px;">Projeção de Ganhos (Bônus sobre Lucro)</h3>
+        <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:16px;">
+          Regra aplicada automaticamente sobre o <strong>Lucro Projetado</strong> e o atingimento da <strong>Meta de Venda</strong> (+10% extra sobre o valor ganho).
+        </p>
+
+        <div class="grid-2">
+          <div class="bonus-highlight">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:1rem;">Cargo: Gerente</strong>
+              <span class="role-tag" id="gerenteFaixaTag">Abaixo de 90%</span>
+            </div>
+            <div style="font-size:1.75rem; font-weight:800; color:var(--accent-primary); margin:8px 0;" id="gerenteValorFinal">R$ 0,00</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); line-height:1.5;" id="gerenteDetalhe"></div>
+          </div>
+
+          <div class="bonus-highlight" style="border-color:rgba(59,130,246,0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:1rem;">Cargo: Subgerente</strong>
+              <span class="role-tag" id="subgerenteFaixaTag">Abaixo de 90%</span>
+            </div>
+            <div style="font-size:1.75rem; font-weight:800; color:var(--accent-secondary); margin:8px 0;" id="subgerenteValorFinal">R$ 0,00</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); line-height:1.5;" id="subgerenteDetalhe"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. VISÃO INDIVIDUAL DO COLABORADOR -->
+    <section id="view-individual-public" class="view-section">
+      <div id="celebrationContainer"></div>
+
+      <div class="card" style="text-align:center; padding:26px 20px;">
+        <div id="pubAvatar" class="avatar" style="width:74px; height:74px; margin:0 auto 12px; font-size:1.5rem;"></div>
+        <h2 id="pubNome" style="font-size:1.4rem; font-weight:800;">Colaborador</h2>
+        <span id="pubCargo" class="role-tag">Cargo</span>
+        <p id="pubPeriodo" style="font-size:0.8rem; color:var(--text-secondary); margin-top:8px;"></p>
+
+        <div style="margin:20px 0; padding:16px; border-radius:16px; background:var(--bg-primary); border:1px solid var(--border-color);">
+          <p id="pubMotivationalMsg" style="font-size:0.95rem; font-weight:700; color:var(--accent-primary); line-height:1.45;"></p>
+        </div>
+
+        <div class="grid-2" style="text-align:left;">
+          <div class="card" style="margin:0;">
+            <span style="font-size:0.75rem; color:var(--text-secondary);">JÁ VENDIDO</span>
+            <h3 id="pubVendido" style="font-size:1.35rem; color:var(--accent-primary); margin-top:4px;">R$ 0,00</h3>
+          </div>
+          <div class="card" style="margin:0;">
+            <span style="font-size:0.75rem; color:var(--text-secondary);">META MENSAL</span>
+            <h3 id="pubMeta" style="font-size:1.35rem; margin-top:4px;">R$ 0,00</h3>
+          </div>
+          <div class="card" style="margin:0;">
+            <span style="font-size:0.75rem; color:var(--text-secondary);">META POR DIA (C/ FOLGAS)</span>
+            <h3 id="pubMetaDia" style="font-size:1.35rem; color:var(--accent-warning); margin-top:4px;">R$ 0,00</h3>
+            <small id="pubDiasInfo" style="font-size:0.72rem; color:var(--text-secondary);"></small>
+          </div>
+          <div class="card" style="margin:0;">
+            <span style="font-size:0.75rem; color:var(--text-secondary);">PROJEÇÃO DE FECHAMENTO</span>
+            <h3 id="pubProjecao" style="font-size:1.35rem; color:var(--accent-secondary); margin-top:4px;">R$ 0,00</h3>
+            <small id="pubProjPct" style="font-size:0.72rem; font-weight:700;"></small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item" data-target="colaborador" onclick="switchView('colaborador')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>COLABORADOR</span>
+    </button>
+
+    <button class="nav-item" data-target="meta" onclick="switchView('meta')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+      </svg>
+      <span>META MENSAL</span>
+    </button>
+
+    <button class="nav-item" data-target="venda" onclick="switchView('venda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      </svg>
+      <span>VENDA</span>
+    </button>
+
+    <button class="nav-item" data-target="projecao" onclick="switchView('projecao')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+      </svg>
+      <span>PROJEÇÃO</span>
+    </button>
+
+    <button class="nav-item" data-target="analise" onclick="switchView('analise')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      <span>ANÁLISE</span>
+    </button>
+  </nav>
+
+  <!-- MODAL FIREBASE -->
+  <div class="modal-backdrop" id="firebaseModal">
+    <div class="modal-box">
+      <h3 style="font-size:1.15rem; margin-bottom:8px;">Sincronização em Tempo Real (Firebase)</h3>
+      <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:14px;">
+        Dados do seu projeto <strong>painel-vendas-84ac3</strong> já preenchidos. Clique em <strong>Conectar Nuvem</strong> para ativar.
+      </p>
+      <div class="form-group">
+        <label>Database URL</label>
+        <input type="text" id="fbDatabaseURL" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="text" id="fbApiKey" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>Project ID</label>
+        <input type="text" id="fbProjectId" class="form-control" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-secondary" onclick="closeFirebaseModal()">Fechar</button>
+        <button class="btn btn-primary" onclick="saveFirebaseConfig()">Conectar Nuvem</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBIZ6alJ6R9FM2wXGzSCdiBcj91MXCR2AY",
+      authDomain: "painel-vendas-84ac3.firebaseapp.com",
+      databaseURL: "https://painel-vendas-84ac3-default-rtdb.firebaseio.com",
+      projectId: "painel-vendas-84ac3",
+      storageBucket: "painel-vendas-84ac3.firebasestorage.app",
+      messagingSenderId: "370597462046",
+      appId: "1:370597462046:web:6197248122dcc019e86e0f",
+      measurementId: "G-3YJDQZ8B5J"
+    };
+
+    const DEFAULT_STATE = {
+      period: {
+        start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
+        end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0]
+      },
+      goals: {
+        metaLoja: 0,
+        superMeta: 0,
+        metaLucro: 0,
+        metaPerfumaria: 0
+      },
+      financials: {
+        vendaAvulsa: 0,
+        lucroRealizado: 0
+      },
+      collaborators: [],
+      sales: []
+    };
+
+    let appState = JSON.parse(localStorage.getItem('farmameta_state')) || structuredClone(DEFAULT_STATE);
+    let dbRef = null;
+    let isFirebaseConnected = false;
+
+    const MOTIVATIONAL_QUOTES = [
+      "“Grandes resultados começam com metas claras e execução diária.”",
+      "“Cada cliente atendido com excelência é um passo a mais rumo à Super Meta.”",
+      "“Consistência vence o talento quando o foco está no resultado.”",
+      "“Não espere o fechamento do mês para acelerar: vença a meta de hoje!”"
+    ];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      setDefaultSaleDate();
+      rotateQuotes();
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const colabViewId = urlParams.get('colab');
+
+      if (colabViewId) {
+        document.body.classList.add('colab-mode');
+        renderPublicCollaboratorView(colabViewId);
+      } else {
+        hydrateInputs();
+        recalculateAll();
+      }
+
+      // Conecta automaticamente com as credenciais do projeto
+      initFirebase(false);
+    });
+
+    function getActiveFirebaseConfig() {
+      const saved = JSON.parse(localStorage.getItem('farmameta_fb_cfg') || 'null');
+      return {
+        ...DEFAULT_FIREBASE_CONFIG,
+        ...(saved || {}),
+        databaseURL: ((saved && saved.databaseURL) || DEFAULT_FIREBASE_CONFIG.databaseURL).trim().replace(/\/+$/, ''),
+        apiKey: ((saved && saved.apiKey) || DEFAULT_FIREBASE_CONFIG.apiKey).trim(),
+        projectId: ((saved && saved.projectId) || DEFAULT_FIREBASE_CONFIG.projectId).trim()
+      };
+    }
+
+    function rotateQuotes() {
+      let idx = 0;
+      setInterval(() => {
+        idx = (idx + 1) % MOTIVATIONAL_QUOTES.length;
+        const el = document.getElementById('motivationalQuote');
+        if (el) el.textContent = MOTIVATIONAL_QUOTES[idx];
+      }, 6500);
+    }
+
+    function setDefaultSaleDate() {
+      const today = new Date().toISOString().split('T')[0];
+      const saleDateInput = document.getElementById('saleColabData');
+      if (saleDateInput) saleDateInput.value = today;
+    }
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem('farmameta_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('farmameta_theme', next);
+    }
+
+    function goHome() {
+      if (document.body.classList.contains('colab-mode')) return;
+      switchView('home');
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+
+      const targetSec = document.getElementById(`view-${viewName}`);
+      if (targetSec) targetSec.classList.add('active');
+
+      const targetBtn = document.querySelector(`.nav-item[data-target="${viewName}"]`);
+      if (targetBtn) targetBtn.classList.add('active');
+
+      recalculateAll();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3600);
+    }
+
+    function setSyncUI(status, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncText');
+      if (!dot || !text) return;
+      dot.classList.remove('online', 'error');
+      if (status === 'online') dot.classList.add('online');
+      if (status === 'error') dot.classList.add('error');
+      text.textContent = label;
+    }
+
+    function openFirebaseModal() {
+      const cfg = getActiveFirebaseConfig();
+      document.getElementById('fbDatabaseURL').value = cfg.databaseURL;
+      document.getElementById('fbApiKey').value = cfg.apiKey;
+      document.getElementById('fbProjectId').value = cfg.projectId;
+      document.getElementById('firebaseModal').classList.add('open');
+    }
+
+    function closeFirebaseModal() {
+      document.getElementById('firebaseModal').classList.remove('open');
+    }
+
+    function saveFirebaseConfig() {
+      const cfg = {
+        databaseURL: document.getElementById('fbDatabaseURL').value.trim().replace(/\/+$/, ''),
+        apiKey: document.getElementById('fbApiKey').value.trim(),
+        projectId: document.getElementById('fbProjectId').value.trim()
+      };
+      if (!cfg.databaseURL || !cfg.apiKey) {
+        showToast('Preencha Database URL e API Key.');
+        return;
+      }
+      localStorage.setItem('farmameta_fb_cfg', JSON.stringify(cfg));
+      closeFirebaseModal();
+      initFirebase(true);
+    }
+
+    function initFirebase(pushLocal = false) {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg.databaseURL || !cfg.apiKey) return;
+
+      try {
+        const appInstance = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+        const db = firebase.database(appInstance, cfg.databaseURL);
+        dbRef = db.ref('farmameta_loja');
+
+        dbRef.off();
+        dbRef.on('value', (snapshot) => {
+          isFirebaseConnected = true;
+          setSyncUI('online', 'Nuvem Ativa');
+
+          const remoteData = snapshot.val();
+          if (remoteData) {
+            appState = {
+              period: remoteData.period || appState.period,
+              goals: remoteData.goals || appState.goals,
+              financials: remoteData.financials || appState.financials,
+              collaborators: Array.isArray(remoteData.collaborators) ? remoteData.collaborators : Object.values(remoteData.collaborators || {}),
+              sales: Array.isArray(remoteData.sales) ? remoteData.sales : Object.values(remoteData.sales || {})
+            };
+            localStorage.setItem('farmameta_state', JSON.stringify(appState));
+
+            const colabViewId = new URLSearchParams(window.location.search).get('colab');
+            if (colabViewId) {
+              renderPublicCollaboratorView(colabViewId);
+            } else {
+              hydrateInputs();
+              recalculateAll();
+            }
+          } else if (pushLocal) {
+            dbRef.set(appState);
+          }
+        }, (err) => {
+          console.error('Erro leitura Firebase:', err);
+          setSyncUI('error', 'Erro Regras/URL');
+          showToast(`Firebase: ${err.message || 'verifique as Regras do Realtime Database'}`);
+        });
+
+        if (pushLocal) {
+          dbRef.set(appState)
+            .then(() => showToast('Conectado e sincronizado com o Firebase!'))
+            .catch((err) => {
+              setSyncUI('error', 'Sem Permissão');
+              showToast(`Erro ao gravar no Firebase: ${err.message}`);
+            });
+        }
+      } catch (err) {
+        console.error('Erro initFirebase:', err);
+        setSyncUI('error', 'Erro Config');
+        showToast(`Erro de configuração Firebase: ${err.message}`);
+      }
+    }
+
+    function persistState() {
+      localStorage.setItem('farmameta_state', JSON.stringify(appState));
+      if (isFirebaseConnected && dbRef) {
+        dbRef.set(appState).catch((err) => {
+          console.error('Erro persistState:', err);
+          showToast('Falha ao salvar na nuvem (salvo localmente).');
+        });
+      }
+    }
+
+    function formatBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y.slice(2)}`;
+    }
+
+    function getPeriodMetrics() {
+      const start = new Date(appState.period.start + 'T00:00:00');
+      const end = new Date(appState.period.end + 'T23:59:59');
+      const now = new Date();
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59);
+
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const totalDays = Math.max(1, Math.round((end - start) / msPerDay));
+
+      let elapsedDays = 0;
+      if (yesterday >= end) {
+        elapsedDays = totalDays;
+      } else if (yesterday >= start) {
+        elapsedDays = Math.max(1, Math.round((yesterday - start) / msPerDay));
+      } else {
+        elapsedDays = 0;
+      }
+
+      const remainingDays = Math.max(0, totalDays - elapsedDays);
+      return { totalDays, elapsedDays, remainingDays };
+    }
+
+    function hydrateInputs() {
+      document.getElementById('periodStart').value = appState.period.start;
+      document.getElementById('periodEnd').value = appState.period.end;
+      document.getElementById('inputMetaLoja').value = appState.goals.metaLoja || '';
+      document.getElementById('inputSuperMeta').value = appState.goals.superMeta || '';
+      document.getElementById('inputMetaLucro').value = appState.goals.metaLucro || '';
+      document.getElementById('inputMetaPerfumaria').value = appState.goals.metaPerfumaria || '';
+      document.getElementById('inputVendaAvulsa').value = appState.financials.vendaAvulsa || '';
+      document.getElementById('inputLucroRealizado').value = appState.financials.lucroRealizado || '';
+    }
+
+    function updatePeriod() {
+      appState.period.start = document.getElementById('periodStart').value;
+      appState.period.end = document.getElementById('periodEnd').value;
+      persistState();
+      recalculateAll();
+    }
+
+    async function saveCollaborator(e) {
+      e.preventDefault();
+      const id = document.getElementById('colabId').value || 'colab_' + Date.now();
+      const nome = document.getElementById('colabNome').value.trim();
+      const cargo = document.getElementById('colabCargo').value;
+      const meta = parseFloat(document.getElementById('colabMeta').value) || 0;
+      const folgas = parseInt(document.getElementById('colabFolgas').value) || 0;
+      const fileInput = document.getElementById('colabFoto');
+
+      let fotoBase64 = '';
+      const existing = appState.collaborators.find(c => c.id === id);
+      if (existing) fotoBase64 = existing.foto || '';
+
+      if (fileInput.files && fileInput.files[0]) {
+        fotoBase64 = await compressImage(fileInput.files[0]);
+      }
+
+      const colabObj = { id, nome, cargo, meta, folgas, foto: fotoBase64 };
+      const idx = appState.collaborators.findIndex(c => c.id === id);
+      if (idx >= 0) {
+        appState.collaborators[idx] = colabObj;
+      } else {
+        appState.collaborators.push(colabObj);
+      }
+
+      persistState();
+      resetColabForm();
+      recalculateAll();
+      showToast('Colaborador salvo com sucesso!');
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_SIZE = 180;
+            let w = img.width, h = img.height;
+            if (w > h) { if (w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; } }
+            else { if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; } }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function editCollaborator(id) {
+      const c = appState.collaborators.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('colabId').value = c.id;
+      document.getElementById('colabNome').value = c.nome;
+      document.getElementById('colabCargo').value = c.cargo;
+      document.getElementById('colabMeta').value = c.meta;
+      document.getElementById('colabFolgas').value = c.folgas;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteCollaborator(id) {
+      if (!confirm('Remover este colaborador?')) return;
+      appState.collaborators = appState.collaborators.filter(c => c.id !== id);
+      persistState();
+      recalculateAll();
+      showToast('Colaborador removido.');
+    }
+
+    function resetColabForm() {
+      document.getElementById('colabForm').reset();
+      document.getElementById('colabId').value = '';
+      document.getElementById('colabFolgas').value = 4;
+    }
+
+    function shareCollaboratorLink(id) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?colab=${encodeURIComponent(id)}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl);
+        showToast('Link individual copiado! Cole no WhatsApp do colaborador.');
+      } else {
+        prompt('Copie o link do colaborador:', shareUrl);
+      }
+    }
+
+    function saveStoreGoals(e) {
+      e.preventDefault();
+      appState.goals = {
+        metaLoja: parseFloat(document.getElementById('inputMetaLoja').value) || 0,
+        superMeta: parseFloat(document.getElementById('inputSuperMeta').value) || 0,
+        metaLucro: parseFloat(document.getElementById('inputMetaLucro').value) || 0,
+        metaPerfumaria: parseFloat(document.getElementById('inputMetaPerfumaria').value) || 0
+      };
+      persistState();
+      recalculateAll();
+      showToast('Metas mensais atualizadas!');
+    }
+
+    function addCollaboratorSale(e) {
+      e.preventDefault();
+      const colabId = document.getElementById('saleColabSelect').value;
+      const valor = parseFloat(document.getElementById('saleColabValor').value) || 0;
+      const data = document.getElementById('saleColabData').value;
+      if (!colabId || valor <= 0) return;
+
+      appState.sales.push({ id: 'sale_' + Date.now(), colabId, valor, data });
+      document.getElementById('saleColabValor').value = '';
+      persistState();
+      recalculateAll();
+      showToast('Venda individual registrada!');
+    }
+
+    function deleteSale(saleId) {
+      appState.sales = appState.sales.filter(s => s.id !== saleId);
+      persistState();
+      recalculateAll();
+      showToast('Lançamento excluído.');
+    }
+
+    function clearAllSales() {
+      if (!confirm('Deseja zerar todas as vendas lançadas?')) return;
+      appState.sales = [];
+      appState.financials.vendaAvulsa = 0;
+      appState.financials.lucroRealizado = 0;
+      document.getElementById('inputVendaAvulsa').value = '';
+      document.getElementById('inputLucroRealizado').value = '';
+      persistState();
+      recalculateAll();
+      showToast('Vendas zeradas!');
+    }
+
+    function syncStoreSalesMirror() {
+      const totalColabs = appState.sales.reduce((acc, s) => acc + Number(s.valor), 0);
+      const avulsa = parseFloat(document.getElementById('inputVendaAvulsa').value) || 0;
+      const totalLoja = totalColabs + avulsa;
+      document.getElementById('mirrorMetaLoja').value = formatBRL(totalLoja);
+      document.getElementById('mirrorSuperMeta').value = formatBRL(totalLoja);
+    }
+
+    function saveStoreFinancials(e) {
+      e.preventDefault();
+      appState.financials.vendaAvulsa = parseFloat(document.getElementById('inputVendaAvulsa').value) || 0;
+      appState.financials.lucroRealizado = parseFloat(document.getElementById('inputLucroRealizado').value) || 0;
+      persistState();
+      recalculateAll();
+      showToast('Fechamento de loja e lucro atualizados!');
+    }
+
+    function computeAnalytics() {
+      const { totalDays, elapsedDays, remainingDays } = getPeriodMetrics();
+      const divDays = elapsedDays > 0 ? elapsedDays : 1;
+
+      const colabStats = appState.collaborators.map(c => {
+        const vendido = appState.sales
+          .filter(s => s.colabId === c.id)
+          .reduce((sum, s) => sum + Number(s.valor), 0);
+
+        const mediaDiaria = elapsedDays > 0 ? (vendido / divDays) : 0;
+        const projecao = elapsedDays > 0 ? (mediaDiaria * totalDays) : vendido;
+        const faltaVender = Math.max(0, c.meta - vendido);
+        const diasUteisRestantes = Math.max(1, remainingDays - (Number(c.folgas) || 0));
+        const metaDiariaNecessaria = faltaVender > 0 ? (faltaVender / diasUteisRestantes) : 0;
+        const pctProj = c.meta > 0 ? (projecao / c.meta) * 100 : 0;
+
+        return { ...c, vendido, projecao, faltaVender, diasUteisRestantes, metaDiariaNecessaria, pctProj };
+      });
+
+      const totalVendasColabs = colabStats.reduce((sum, c) => sum + c.vendido, 0);
+      const totalLojaRealizado = totalVendasColabs + (Number(appState.financials.vendaAvulsa) || 0);
+      const totalPerfumariaRealizado = colabStats
+        .filter(c => c.cargo === 'OPERADOR DE LOJA' || c.cargo === 'PERFUMISTA')
+        .reduce((sum, c) => sum + c.vendido, 0);
+
+      const lucroRealizado = Number(appState.financials.lucroRealizado) || 0;
+      const projLoja = elapsedDays > 0 ? (totalLojaRealizado / divDays) * totalDays : totalLojaRealizado;
+      const projPerf = elapsedDays > 0 ? (totalPerfumariaRealizado / divDays) * totalDays : totalPerfumariaRealizado;
+      const projLucro = elapsedDays > 0 ? (lucroRealizado / divDays) * totalDays : lucroRealizado;
+
+      const pctMetaLoja = appState.goals.metaLoja > 0 ? (projLoja / appState.goals.metaLoja) * 100 : 0;
+      const pctSuperMeta = appState.goals.superMeta > 0 ? (projLoja / appState.goals.superMeta) * 100 : 0;
+      const pctMetaLucro = appState.goals.metaLucro > 0 ? (projLucro / appState.goals.metaLucro) * 100 : 0;
+
+      return {
+        totalDays, elapsedDays, remainingDays, colabStats,
+        totalLojaRealizado, totalPerfumariaRealizado, lucroRealizado,
+        projLoja, projPerf, projLucro, pctMetaLoja, pctSuperMeta, pctMetaLucro
+      };
+    }
+
+    function recalculateAll() {
+      const data = computeAnalytics();
+
+      const pills = document.getElementById('periodSummaryPills');
+      if (pills) {
+        pills.innerHTML = `
+          <span class="stat-chip">Total: ${data.totalDays}d</span>
+          <span class="stat-chip">Decorridos (D-1): ${data.elapsedDays}d</span>
+          <span class="stat-chip">Restantes: ${data.remainingDays}d</span>
+        `;
+      }
+
+      document.getElementById('cardProjLoja').textContent = formatBRL(data.projLoja);
+      document.getElementById('cardRealizadoLoja').textContent = formatBRL(data.totalLojaRealizado);
+      document.getElementById('cardPctMeta').textContent = `${data.pctMetaLoja.toFixed(1)}% da Meta`;
+      document.getElementById('cardProgressLoja').style.width = `${Math.min(100, data.pctMetaLoja)}%`;
+
+      document.getElementById('cardMetaLoja').textContent = formatBRL(appState.goals.metaLoja);
+      document.getElementById('cardProjMetaStatus').textContent = `Atingimento: ${data.pctMetaLoja.toFixed(1)}%`;
+
+      document.getElementById('cardSuperMeta').textContent = formatBRL(appState.goals.superMeta);
+      document.getElementById('cardProjSuperStatus').textContent = `Atingimento: ${data.pctSuperMeta.toFixed(1)}%`;
+
+      document.getElementById('cardProjPerf').textContent = formatBRL(data.projPerf);
+      document.getElementById('cardPerfMetaStatus').textContent = `Meta: ${formatBRL(appState.goals.metaPerfumaria)}`;
+
+      document.getElementById('cardProjLucro').textContent = formatBRL(data.projLucro);
+      document.getElementById('cardLucroMetaStatus').textContent = `Meta: ${formatBRL(appState.goals.metaLucro)}`;
+
+      const projList = document.getElementById('projecaoColabList');
+      if (data.colabStats.length === 0) {
+        projList.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:var(--text-secondary);">Nenhum colaborador cadastrado ainda. Acesse o menu <strong>Colaborador</strong> para começar.</div>`;
+      } else {
+        projList.innerHTML = data.colabStats.map(c => `
+          <div class="colab-card">
+            <div class="colab-top">
+              <div class="colab-profile">
+                ${renderAvatarHTML(c)}
+                <div>
+                  <strong style="font-size:0.95rem;">${c.nome}</strong>
+                  <div><span class="role-tag ${isPerfRole(c.cargo) ? 'perf' : ''}">${c.cargo}</span></div>
+                </div>
+              </div>
+              <span style="font-weight:800; font-size:0.85rem; color:${c.pctProj >= 100 ? 'var(--accent-primary)' : 'var(--accent-warning)'}">
+                ${c.pctProj.toFixed(1)}%
+              </span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, c.pctProj)}%"></div></div>
+            <div class="colab-kpis">
+              <div class="colab-kpi"><span>Vendido</span><strong>${formatBRL(c.vendido)}</strong></div>
+              <div class="colab-kpi"><span>Projeção</span><strong style="color:var(--accent-secondary)">${formatBRL(c.projecao)}</strong></div>
+              <div class="colab-kpi"><span>Dia (c/ ${c.folgas} folgas)</span><strong style="color:var(--accent-primary)">${formatBRL(c.metaDiariaNecessaria)}</strong></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const colabContainer = document.getElementById('colabCardsContainer');
+      colabContainer.innerHTML = data.colabStats.map(c => `
+        <div class="colab-card">
+          <div class="colab-top">
+            <div class="colab-profile">
+              ${renderAvatarHTML(c)}
+              <div>
+                <strong>${c.nome}</strong>
+                <div><span class="role-tag ${isPerfRole(c.cargo) ? 'perf' : ''}">${c.cargo}</span></div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" onclick="shareCollaboratorLink('${c.id}')">Compartilhar</button>
+              <button class="btn btn-secondary btn-sm" onclick="editCollaborator('${c.id}')">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteCollaborator('${c.id}')">X</button>
+            </div>
+          </div>
+          <div class="colab-kpis">
+            <div class="colab-kpi"><span>Meta Mês</span><strong>${formatBRL(c.meta)}</strong></div>
+            <div class="colab-kpi"><span>Folgas Mês</span><strong>${c.folgas} dias</strong></div>
+            <div class="colab-kpi"><span>Meta/Dia Real</span><strong style="color:var(--accent-primary)">${formatBRL(c.metaDiariaNecessaria)}</strong></div>
+          </div>
+        </div>
+      `).join('');
+
+      const select = document.getElementById('saleColabSelect');
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Selecione na lista --</option>` +
+        appState.collaborators.map(c => `<option value="${c.id}">${c.nome} (${c.cargo})</option>`).join('');
+      select.value = currentVal;
+
+      syncStoreSalesMirror();
+
+      const tbody = document.getElementById('salesHistoryBody');
+      if (appState.sales.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">Nenhuma venda lançada.</td></tr>`;
+      } else {
+        tbody.innerHTML = [...appState.sales].reverse().map(s => {
+          const colab = appState.collaborators.find(c => c.id === s.colabId) || { nome: 'Removido', cargo: '-' };
+          return `
+            <tr>
+              <td>${formatDateBR(s.data)}</td>
+              <td><strong>${colab.nome}</strong></td>
+              <td><span class="role-tag ${isPerfRole(colab.cargo) ? 'perf' : ''}">${colab.cargo}</span></td>
+              <td style="color:var(--accent-primary); font-weight:700;">${formatBRL(s.valor)}</td>
+              <td><button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">Excluir</button></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderAnalysisView(data);
+    }
+
+    function renderAnalysisView(data) {
+      document.getElementById('analiseProjLoja').textContent = formatBRL(data.projLoja);
+      document.getElementById('analisePctLoja').textContent = `${data.pctMetaLoja.toFixed(1)}% da meta (${formatBRL(appState.goals.metaLoja)})`;
+      document.getElementById('barAnaliseLoja').style.width = `${Math.min(100, data.pctMetaLoja)}%`;
+
+      document.getElementById('analiseProjSuper').textContent = formatBRL(data.projLoja);
+      document.getElementById('analisePctSuper').textContent = `${data.pctSuperMeta.toFixed(1)}% da super meta (${formatBRL(appState.goals.superMeta)})`;
+      document.getElementById('barAnaliseSuper').style.width = `${Math.min(100, data.pctSuperMeta)}%`;
+
+      document.getElementById('analiseProjLucro').textContent = formatBRL(data.projLucro);
+      document.getElementById('analisePctLucro').textContent = `${data.pctMetaLucro.toFixed(1)}% da meta lucro (${formatBRL(appState.goals.metaLucro)})`;
+      document.getElementById('barAnaliseLucro').style.width = `${Math.min(100, data.pctMetaLucro)}%`;
+
+      const bateuMetaVenda = data.pctMetaLoja >= 100 && appState.goals.metaLoja > 0;
+
+      let gerAliquota = 0;
+      let gerFaixa = 'Abaixo de 90% (Sem bônus)';
+      if (data.pctMetaLucro >= 100 && appState.goals.metaLucro > 0) {
+        gerAliquota = 0.02;
+        gerFaixa = '100%+ Lucro (2,0%)';
+      } else if (data.pctMetaLucro >= 90 && appState.goals.metaLucro > 0) {
+        gerAliquota = 0.015;
+        gerFaixa = '90% a 99,9% Lucro (1,5%)';
+      }
+
+      const gerBase = data.projLucro * gerAliquota;
+      const gerBonusExtra = (gerBase > 0 && bateuMetaVenda) ? gerBase * 0.10 : 0;
+      const gerTotal = gerBase + gerBonusExtra;
+
+      document.getElementById('gerenteFaixaTag').textContent = gerFaixa;
+      document.getElementById('gerenteValorFinal').textContent = formatBRL(gerTotal);
+      document.getElementById('gerenteDetalhe').innerHTML = `
+        • Bônus base sobre lucro projetado: <strong>${formatBRL(gerBase)}</strong><br>
+        • Acelerador Meta Venda (+10%): <strong>${bateuMetaVenda ? '+ ' + formatBRL(gerBonusExtra) + ' (Meta Batida!)' : 'Aguardando 100% Meta Venda'}</strong>
+      `;
+
+      let subAliquota = 0;
+      let subFaixa = 'Abaixo de 90% (Sem bônus)';
+      if (data.pctMetaLucro >= 100 && appState.goals.metaLucro > 0) {
+        subAliquota = 0.005;
+        subFaixa = '100%+ Lucro (0,5%)';
+      } else if (data.pctMetaLucro >= 90 && appState.goals.metaLucro > 0) {
+        subAliquota = 0.002;
+        subFaixa = '90% a 99,9% Lucro (0,2%)';
+      }
+
+      const subBase = data.projLucro * subAliquota;
+      const subBonusExtra = (subBase > 0 && bateuMetaVenda) ? subBase * 0.10 : 0;
+      const subTotal = subBase + subBonusExtra;
+
+      document.getElementById('subgerenteFaixaTag').textContent = subFaixa;
+      document.getElementById('subgerenteValorFinal').textContent = formatBRL(subTotal);
+      document.getElementById('subgerenteDetalhe').innerHTML = `
+        • Bônus base sobre lucro projetado: <strong>${formatBRL(subBase)}</strong><br>
+        • Acelerador Meta Venda (+10%): <strong>${bateuMetaVenda ? '+ ' + formatBRL(subBonusExtra) + ' (Meta Batida!)' : 'Aguardando 100% Meta Venda'}</strong>
+      `;
+    }
+
+    function renderPublicCollaboratorView(colabId) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      const pubSec = document.getElementById('view-individual-public');
+      pubSec.classList.add('active');
+
+      const data = computeAnalytics();
+      const colab = data.colabStats.find(c => c.id === colabId);
+
+      if (!colab) {
+        pubSec.innerHTML = `<div class="card" style="text-align:center;"><h3>Colaborador não encontrado</h3><p style="color:var(--text-secondary); margin-top:8px;">Verifique o link enviado ou aguarde a sincronização com a nuvem.</p></div>`;
+        return;
+      }
+
+      const avatarEl = document.getElementById('pubAvatar');
+      if (colab.foto) {
+        avatarEl.innerHTML = `<img src="${colab.foto}" style="width:100%; height:100%; border-radius:16px; object-fit:cover;">`;
+      } else {
+        avatarEl.textContent = colab.nome.slice(0, 2).toUpperCase();
+      }
+
+      document.getElementById('pubNome').textContent = colab.nome;
+      document.getElementById('pubCargo').textContent = colab.cargo;
+      document.getElementById('pubPeriodo').textContent = `Período: ${formatDateBR(appState.period.start)} até ${formatDateBR(appState.period.end)}`;
+
+      document.getElementById('pubVendido').textContent = formatBRL(colab.vendido);
+      document.getElementById('pubMeta').textContent = formatBRL(colab.meta);
+      document.getElementById('pubMetaDia').textContent = formatBRL(colab.metaDiariaNecessaria);
+      document.getElementById('pubDiasInfo').textContent = `Considerando ${colab.folgas} folga(s) no mês`;
+      document.getElementById('pubProjecao').textContent = formatBRL(colab.projecao);
+      document.getElementById('pubProjPct').textContent = `${colab.pctProj.toFixed(1)}% da meta prevista`;
+
+      let msg = '';
+      if (colab.vendido >= colab.meta && colab.meta > 0) {
+        msg = `🏆 INCRÍVEL, ${colab.nome.split(' ')[0].toUpperCase()}! Você já bateu 100% da sua meta mensal! Continue acelerando para superar todos os recordes!`;
+      } else if (colab.pctProj >= 100) {
+        msg = `🚀 Ritmo excelente! Sua projeção atual supera a meta do mês. Mantenha a constância diária de ${formatBRL(colab.metaDiariaNecessaria)} para garantir a vitória!`;
+      } else if (colab.pctProj >= 80) {
+        msg = `🔥 Você está muito perto! Ajustando apenas um pouco seu ticket médio e foco diário (${formatBRL(colab.metaDiariaNecessaria)}/dia), você vira esse jogo com tranquilidade!`;
+      } else {
+        msg = `💪 Cada atendimento é uma nova oportunidade! Foque na sua meta diária de ${formatBRL(colab.metaDiariaNecessaria)} — passo a passo, dia após dia, você chega lá!`;
+      }
+      document.getElementById('pubMotivationalMsg').textContent = msg;
+
+      const celebBox = document.getElementById('celebrationContainer');
+      if (colab.vendido >= colab.meta && colab.meta > 0) {
+        celebBox.innerHTML = `
+          <div class="celebration-card">
+            <div class="celebration-avatar">
+              ${colab.foto ? `<img src="${colab.foto}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">` : colab.nome.slice(0,2).toUpperCase()}
+            </div>
+            <div style="font-size:0.85rem; font-weight:800; color:var(--accent-primary); letter-spacing:0.08em;">🎉 META BATIDA COM SUCESSO! 🎉</div>
+            <h2 style="font-size:1.5rem; margin:6px 0;">Parabéns, ${colab.nome}!</h2>
+            <p style="font-size:0.9rem; color:var(--text-secondary); max-width:460px; margin:0 auto;">
+              Seu empenho, foco e dedicação fizeram a diferença. Você alcançou <strong>${formatBRL(colab.vendido)}</strong> e conquistou o seu objetivo!
+            </p>
+          </div>
+        `;
+      } else {
+        celebBox.innerHTML = '';
+      }
+    }
+
+    function isPerfRole(cargo) {
+      return cargo === 'OPERADOR DE LOJA' || cargo === 'PERFUMISTA';
+    }
+
+    function renderAvatarHTML(c) {
+      if (c.foto) {
+        return `<img src="${c.foto}" class="avatar" alt="${c.nome}" />`;
+      }
+      return `<div class="avatar">${c.nome.slice(0, 2).toUpperCase()}</div>`;
+    }
+  </script>
+</body>
+</html>
